@@ -20,6 +20,8 @@ export type MenuItem = {
   is_available: boolean;
   /** Can be ordered after 18:00 (alcohol, soda…). Missing until supabase/evening-menu.sql is run. */
   evening?: boolean;
+  /** Out of stock: stays on the menu but can't be ordered. Missing (= in stock) until supabase/sold-out.sql is run. */
+  sold_out?: boolean;
   sort_order: number;
 };
 

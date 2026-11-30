@@ -99,9 +99,9 @@ export function MenuSection({ items, categories, receipt }: { items: MenuItem[];
                 {list.map((item) => (
                   <li key={item.id}>
                     <div className="flex items-baseline gap-2">
-                      <span className="font-semibold uppercase">{item.name}</span>
+                      <span className={`font-semibold uppercase ${item.sold_out ? "line-through opacity-50" : ""}`}>{item.name}</span>
                       <span className="mb-1 flex-1 border-b border-dotted border-[#1c1611]/40" aria-hidden />
-                      <span className="font-semibold tabular-nums">{formatPrice(item.price)}</span>
+                      <span className="font-semibold tabular-nums">{item.sold_out ? "Дууссан" : formatPrice(item.price)}</span>
                     </div>
                     {item.description && <p className="text-[0.66rem] leading-snug opacity-65">{item.description}</p>}
                   </li>

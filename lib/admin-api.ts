@@ -66,6 +66,7 @@ export function parseMenu(b: Record<string, unknown>) {
     is_signature: bool(b.is_signature),
     is_available: bool(b.is_available),
     evening: bool(b.evening),
+    sold_out: bool(b.sold_out),
     sort_order: int(b.sort_order, -100000, 100000),
   });
 }

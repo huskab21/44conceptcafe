@@ -23,7 +23,7 @@ export default async function Home() {
 
   return (
     <main>
-      <Hero featured={signature[0]} />
+      <Hero featured={signature.find((m) => !m.sold_out)} />
       <Marquee />
       {featured.length > 0 && <Signature items={featured} categories={categories} />}
       <MenuSection items={menu} categories={categories} receipt={receipt} />

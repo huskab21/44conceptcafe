@@ -42,12 +42,13 @@ function TiltCard({ item, index, tag }: { item: MenuItem; index: number; tag?: s
             alt={item.name}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 80vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            className={`object-cover transition-transform duration-700 group-hover:scale-105 ${item.sold_out ? "opacity-60 grayscale" : ""}`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-transparent to-transparent" />
           <span className="absolute top-4 left-4 font-mono text-[0.65rem] tracking-widest text-cream/80 uppercase">
             {`// N°${String(index + 1).padStart(2, "0")}`}
           </span>
+          {item.sold_out && <span className="absolute top-4 right-4 bg-cream px-3 py-1 text-xs font-semibold text-ink">Дууссан</span>}
         </div>
         <div className="relative flex flex-1 flex-col p-5" style={{ transform: "translateZ(40px)" }}>
           <p className="font-mono text-[0.65rem] tracking-widest text-gold uppercase">{tag}</p>
@@ -55,9 +56,11 @@ function TiltCard({ item, index, tag }: { item: MenuItem; index: number; tag?: s
           <p className="mt-2 text-sm text-cream-dim">{item.description}</p>
           <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
             <span className="font-mono text-cream tabular-nums">{formatPrice(item.price)}</span>
-            <span className="grid size-8 place-items-center border border-white/20 text-cream transition-colors group-hover:bg-cream group-hover:text-ink">
-              +
-            </span>
+            {!item.sold_out && (
+              <span className="grid size-8 place-items-center border border-white/20 text-cream transition-colors group-hover:bg-cream group-hover:text-ink">
+                +
+              </span>
+            )}
           </div>
         </div>
         <motion.div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: glare }} />
