@@ -68,6 +68,10 @@ export function QrMenu({ table, tableKey, items, categories }: { table: number; 
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
 
+  // Items the server reported as sold out after this page was loaded.
+  const [soldOutIds, setSoldOutIds] = useState<string[]>([]);
+  const isSoldOut = (item: MenuItem) => item.sold_out === true || soldOutIds.includes(item.id);
+
   const evening = useEvening();
   // After 18:00 only the evening menu (alcohol, soda…) is shown; empty categories drop out too.
   const groups = useMemo(
@@ -78,7 +82,7 @@ export function QrMenu({ table, tableKey, items, categories }: { table: number; 
     [items, categories, evening],
   );
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const inCart = Object.entries(cart).filter(([id, q]) => q > 0 && byId.has(id));
+  const inCart = Object.entries(cart).filter(([id, q]) => q > 0 && byId.has(id) && !isSoldOut(byId.get(id)!));
   const lines = inCart.filter(([id]) => orderableNow(byId.get(id)!, evening)).map(([id, qty]) => ({ item: byId.get(id)!, qty }));
   // Picked before 18:00 and now off the menu — left out of the order, with a note in the cart.
   const dropped = inCart.filter(([id]) => !orderableNow(byId.get(id)!, evening)).map(([id]) => byId.get(id)!.name);
@@ -128,9 +132,11 @@ export function QrMenu({ table, tableKey, items, categories }: { table: number; 
         headers: { "content-type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ table, key: tableKey, note, items: lines.map((l) => ({ id: l.item.id, qty: l.qty })) }),
       });
-      const data = (await res.json()) as { order?: PlacedOrder; error?: string; dayOnly?: string[] };
-      // Evening menu kicked in on the server first: take those items out so the guest can just tap again.
-      if (data.dayOnly?.length) setCart((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !data.dayOnly!.includes(id))));
+      const data = (await res.json()) as { order?: PlacedOrder; error?: string; dayOnly?: string[]; soldOut?: string[] };
+      // Evening menu kicked in, or an item sold out, on the server first: take those out so the guest can just tap again.
+      const unavailable = [...(data.dayOnly ?? []), ...(data.soldOut ?? [])];
+      if (unavailable.length) setCart((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !unavailable.includes(id))));
+      if (data.soldOut?.length) setSoldOutIds((ids) => [...ids, ...data.soldOut!]);
       if (!res.ok || !data.order) throw new Error(data.error ?? "Алдаа гарлаа.");
       const p: PlacedOrder = {
         id: data.order.id,
@@ -296,17 +302,22 @@ export function QrMenu({ table, tableKey, items, categories }: { table: number; 
               {g.items.map((item) => {
                 const qty = cart[item.id] ?? 0;
                 const beer = item.category === "beer";
+                const soldOut = isSoldOut(item);
                 return (
                   <li key={item.id} className="flex items-center gap-4 py-4">
-                    <div className={`relative size-20 shrink-0 overflow-hidden rounded-2xl ${beer ? "bg-[radial-gradient(circle,rgba(217,164,108,0.25),transparent_70%)]" : "bg-ink-2"}`}>
+                    <div className={`relative size-20 shrink-0 overflow-hidden rounded-2xl ${beer ? "bg-[radial-gradient(circle,rgba(217,164,108,0.25),transparent_70%)]" : "bg-ink-2"} ${soldOut ? "opacity-50 grayscale" : ""}`}>
                       <Image src={item.image} alt="" fill sizes="80px" className={beer ? "object-contain p-1.5" : "object-cover"} />
                     </div>
-                    <div className="min-w-0 flex-1">
+                    <div className={`min-w-0 flex-1 ${soldOut ? "opacity-60" : ""}`}>
                       <p className="text-[0.95rem] leading-tight font-semibold text-cream">{item.name}</p>
                       <p className="mt-1 line-clamp-2 text-xs leading-snug text-cream-dim">{item.description}</p>
                       <p className="mt-1.5 font-mono text-sm text-gold-soft tabular-nums">{formatPrice(item.price)}</p>
                     </div>
-                    <Stepper qty={qty} name={item.name} onChange={(q) => setQty(item.id, q)} />
+                    {soldOut ? (
+                      <span className="shrink-0 rounded-full border border-white/20 px-3 py-1.5 text-xs text-cream-dim">Дууссан</span>
+                    ) : (
+                      <Stepper qty={qty} name={item.name} onChange={(q) => setQty(item.id, q)} />
+                    )}
                   </li>
                 );
               })}

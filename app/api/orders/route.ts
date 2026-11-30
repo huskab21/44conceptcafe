@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { wireEnabled, createCheckout } from "@/lib/wire";
 import { attachInvoice, createOrder, isAdmin, isValidTable, listOrders, setOrderStatus, userIdFrom, type OrderLine } from "@/lib/orders";
 import { totals } from "@/lib/promo";
+import { findSoldOut } from "@/lib/sold-out";
 import { EVENING, isEvening, orderableNow, pad } from "@/lib/evening";
 
 type Body = { table?: unknown; key?: unknown; items?: unknown; note?: unknown };
@@ -46,6 +47,18 @@ export async function POST(request: NextRequest) {
       {
         error: `${pad(EVENING.fromHour)}-с хойш зөвхөн оройн цэсээс захиална. Сагснаас хасна уу: ${dayOnly.map((l) => l.item.name).join(", ")}.`,
         dayOnly: dayOnly.map((l) => l.item.id),
+      },
+      { status: 409 },
+    );
+  }
+
+  // Checked before the order and payment are created, so a guest is never charged for an item already marked sold out.
+  const soldOut = await findSoldOut(lines.map((l) => l.item));
+  if (soldOut.length > 0) {
+    return Response.json(
+      {
+        error: `Уучлаарай, дууссан байна: ${soldOut.map((i) => i.name).join(", ")}. Сагснаас хаслаа.`,
+        soldOut: soldOut.map((i) => i.id),
       },
       { status: 409 },
     );

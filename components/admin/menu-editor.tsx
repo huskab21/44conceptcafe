@@ -65,7 +65,7 @@ function ItemForm({
   }
 
   return (
-    <article className={`grid gap-4 rounded-3xl border p-4 sm:grid-cols-[140px_1fr] ${d.is_available ? "border-white/10 bg-ink-2/60" : "border-white/5 bg-ink-2/20 opacity-70"}`}>
+    <article className={`grid gap-4 rounded-3xl border p-4 sm:grid-cols-[140px_1fr] ${d.is_available && !d.sold_out ? "border-white/10 bg-ink-2/60" : "border-white/5 bg-ink-2/20 opacity-70"}`}>
       <ImageField auth={auth} folder="menu" value={d.image} onChange={(url) => set("image", url)} />
       <div className="grid gap-3">
         <Field label="Нэр (монгол эсвэл гадаад — сайт дээр яг ингэж харагдана)">
@@ -94,6 +94,7 @@ function ItemForm({
         </div>
         <div className="flex flex-wrap gap-2">
           <Toggle checked={d.is_available} onChange={(v) => set("is_available", v)} label={d.is_available ? "Зарагдаж байна" : "Нуусан"} />
+          <Toggle checked={d.sold_out ?? false} onChange={(v) => set("sold_out", v)} label={d.sold_out ? "✕ Дууссан · захиалах боломжгүй" : "Бэлэн байгаа"} />
           <Toggle checked={d.is_signature} onChange={(v) => set("is_signature", v)} label="Онцлох" />
           <Toggle
             checked={d.evening ?? false}
@@ -130,7 +131,7 @@ function Editor({ auth }: { auth: AdminHeaders }) {
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <PageHead
         title="Меню"
-        sub={`Зураг, нэр, тайлбар, үнийг энд засна. Хадгалмагц сайт болон ширээний QR меню шууд шинэчлэгдэнэ. ${pad(EVENING.fromHour)}-с хойш QR менюд зөвхөн “☾ Орой ч зарна” гэж тэмдэглэсэн бараа (архи, ундаа) харагдана.`}
+        sub={`Зураг, нэр, тайлбар, үнийг энд засна. Хадгалмагц сайт болон ширээний QR меню шууд шинэчлэгдэнэ. Бараа дуусвал устгах хэрэггүй: “Бэлэн байгаа” товчийг дарж “Дууссан” болгоод хадгална. Цэсэнд харагдах ч захиалж болохгүй. ${pad(EVENING.fromHour)}-с хойш QR менюд зөвхөн “☾ Орой ч зарна” гэж тэмдэглэсэн бараа (архи, ундаа) харагдана.`}
       >
         <button type="button" onClick={() => setAdding((v) => !v)} className="rounded-full bg-gold px-5 py-2.5 font-mono text-[0.65rem] tracking-[0.15em] text-ink uppercase">
           {adding ? "Хаах" : "+ Шинэ бүтээгдэхүүн"}
